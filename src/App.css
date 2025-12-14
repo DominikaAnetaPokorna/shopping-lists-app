@@ -1,38 +1,363 @@
-.App {
-  text-align: center;
-}
-
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
-}
-
-.App-header {
-  background-color: #282c34;
+.app-root {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: 24px 16px 40px;
+}
+
+/* hlavička */
+
+.app-header {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.app-logo {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.archived-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.archived-toggle input {
+  transform: scale(1.1);
+}
+
+/* obsah */
+
+.app-content {
+  width: 100%;
+  max-width: 480px;
+}
+
+.actions-row {
+  display: flex;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
+  margin-bottom: 16px;
+}
+
+/* tlačítka */
+
+.primary-button,
+.secondary-button,
+.delete-button {
+  border-radius: 999px;
+  padding: 8px 16px;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.primary-button {
+  background-color: #1840ff;
   color: white;
+  font-weight: 600;
 }
 
-.App-link {
-  color: #61dafb;
+.primary-button:hover {
+  opacity: 0.9;
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.secondary-button {
+  background-color: #eef0ff;
+  color: #1a1b33;
+}
+
+.delete-button {
+  background-color: #ffe2e2;
+  color: #a20000;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+/* grid dlaždic */
+
+.tiles-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+/* dlaždice seznamu */
+
+.shopping-list-tile {
+  display: block;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background-color: #ffffff;
+  box-shadow: 0 8px 16px rgba(7, 31, 68, 0.06);
+  text-decoration: none;
+  color: #111827;
+}
+
+.shopping-list-tile:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(7, 31, 68, 0.08);
+}
+
+.shopping-list-tile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.shopping-list-name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.badge-archived {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #c7cadb;
+}
+
+/* owner + progress */
+
+.shopping-list-owner {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.shopping-list-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shopping-list-progress-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background-color: #e5e7eb;
+  overflow: hidden;
+}
+
+.shopping-list-progress-fill {
+  height: 100%;
+  background-color: #1840ff;
+}
+
+.shopping-list-progress-text {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+/* prázdný stav */
+
+.empty-state {
+  text-align: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* modal */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.modal {
+  background-color: #ffffff;
+  border-radius: 24px;
+  padding: 24px 20px 20px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+}
+
+.modal h2 {
+  margin-top: 0;
+  margin-bottom: 16px;
+  font-size: 18px;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.form-field input {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+}
+
+.modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* ===== Detail route ===== */
+
+.detail-content {
+  margin-top: 8px;
+}
+
+.detail-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.detail-owner {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 16px;
+}
+
+.back-link {
+  text-decoration: none;
+  font-size: 20px;
+  color: #111827;
+}
+
+/* přidání položky */
+
+.add-item-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  margin-top: 8px;
+}
+
+.add-item-input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+}
+
+/* filter All / Active */
+
+.filter-toggle {
+  display: inline-flex;
+  background-color: #eef0ff;
+  border-radius: 999px;
+  padding: 4px;
+  margin-bottom: 12px;
+}
+
+.filter-chip {
+  border: none;
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.filter-chip--active {
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+}
+
+/* seznam položek */
+
+.items-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px 0;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.item-circle {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 2px solid #d1d5db;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.item-circle--done {
+  background-color: #1840ff;
+  color: white;
+  border-color: #1840ff;
+}
+
+.item-label {
+  flex: 1;
+  font-size: 14px;
+}
+
+.item-label--done {
+  text-decoration: line-through;
+  color: #9ca3af;
+}
+
+.delete-icon-button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* progress + members */
+
+.detail-progress-section {
+  margin-top: 8px;
+  margin-bottom: 16px;
+}
+
+.detail-members {
+  margin-top: 8px;
+}
+
+.detail-members-label {
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 4px;
+}
+
+.detail-members-list {
+  display: flex;
+  gap: 6px;
+}
+
+.member-pill {
+  padding: 4px 10px;
+  background-color: #eef0ff;
+  border-radius: 999px;
+  font-size: 12px;
 }
