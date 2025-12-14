@@ -3,7 +3,12 @@ import React from "react";
 import { Link } from "react-router-dom";
 
 function ShoppingListTile({ list, currentUserId, onDelete }) {
-  const isOwner = list.ownerId === currentUserId;
+  // Owner logika:
+  // 1) pokud máme ownerId i currentUserId -> porovnáme
+  // 2) jinak fallback: když ownerName je "You", bereme to jako vlastní
+  const isOwner =
+    (list.ownerId && currentUserId && list.ownerId === currentUserId) ||
+    list.ownerName === "You";
 
   const handleDeleteClick = (event) => {
     // nechceme, aby klik na "Smazat" zároveň proklikl detail

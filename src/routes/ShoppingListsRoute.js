@@ -1,16 +1,52 @@
-import React, { useState } from "react";
-import { initialShoppingLists, currentUserId } from "../data/shoppingLists";
+import React, { useEffect, useMemo, useState } from "react";
 import ShoppingListTile from "../components/ShoppingListTile";
+import { ShoppingListApi } from "../api/shopping-list-api";
 
 function ShoppingListsRoute() {
-  const [lists, setLists] = useState(initialShoppingLists);
+  const CURRENT_USER_ID = "me";
+
+  const [lists, setLists] = useState([]);
+  const [loadState, setLoadState] = useState("pending"); // pending | ready | error
+  const [error, setError] = useState(null);
+
   const [showArchived, setShowArchived] = useState(false);
   const [isNewListModalOpen, setIsNewListModalOpen] = useState(false);
   const [newListName, setNewListName] = useState("");
 
-  const visibleLists = lists.filter((list) =>
-    showArchived ? true : !list.archived
-  );
+  // aby tile dostal completedItems/totalItems i když API vrací items[]
+  const normalizeLists = (data) =>
+    (data || []).map((l) => ({
+      ...l,
+      ownerName: l.ownerName ?? "You",
+      ownerId: l.ownerId ?? CURRENT_USER_ID,
+      totalItems: l.totalItems ?? (l.items?.length ?? 0),
+      completedItems:
+        l.completedItems ?? (l.items?.filter((i) => i.checked).length ?? 0),
+    }));
+
+  const loadLists = async () => {
+    try {
+      setLoadState("pending");
+      setError(null);
+
+      const data = await ShoppingListApi.list();
+      setLists(normalizeLists(data));
+
+      setLoadState("ready");
+    } catch (e) {
+      setError(e);
+      setLoadState("error");
+    }
+  };
+
+  useEffect(() => {
+    loadLists();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const visibleLists = useMemo(() => {
+    return lists.filter((list) => (showArchived ? true : !list.archived));
+  }, [lists, showArchived]);
 
   const openNewListModal = () => setIsNewListModalOpen(true);
 
@@ -19,29 +55,43 @@ function ShoppingListsRoute() {
     setNewListName("");
   };
 
-  const handleCreateListSubmit = (event) => {
+  const handleCreateListSubmit = async (event) => {
     event.preventDefault();
 
     const trimmed = newListName.trim();
     if (!trimmed) return;
 
-    const newList = {
-      id: `list-${Date.now()}`,
-      name: trimmed,
-      ownerId: currentUserId,
-      ownerName: "You",
-      completedItems: 0,
-      totalItems: 0,
-      archived: false,
-    };
+    try {
+      await ShoppingListApi.create({
+        name: trimmed,
+        ownerId: CURRENT_USER_ID,
+        ownerName: "You",
+      });
 
-    setLists((prev) => [newList, ...prev]);
-    closeNewListModal();
+      closeNewListModal();
+      await loadLists();
+    } catch (e) {
+      alert(`Nepodařilo se vytvořit seznam: ${String(e?.message || e)}`);
+    }
   };
 
-  const handleDeleteList = (id) => {
-    setLists((prev) => prev.filter((list) => list.id !== id));
+  const handleDeleteList = async (id) => {
+    try {
+      await ShoppingListApi.remove(id);
+      await loadLists();
+    } catch (e) {
+      alert(`Nepodařilo se smazat seznam: ${String(e?.message || e)}`);
+    }
   };
+
+  if (loadState === "pending") return <div>Načítám…</div>;
+  if (loadState === "error")
+    return (
+      <div>
+        <div>Chyba: {String(error?.message || error)}</div>
+        <button onClick={loadLists}>Zkusit znovu</button>
+      </div>
+    );
 
   return (
     <div className="app-root">
@@ -70,7 +120,7 @@ function ShoppingListsRoute() {
             <ShoppingListTile
               key={list.id}
               list={list}
-              currentUserId={currentUserId}
+              currentUserId={CURRENT_USER_ID}
               onDelete={handleDeleteList}
             />
           ))}

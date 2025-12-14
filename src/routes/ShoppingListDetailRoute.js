@@ -1,69 +1,112 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import {
-  initialShoppingLists,
-  initialShoppingListItems,
-  initialShoppingListMembers,
-} from "../data/shoppingLists";
+import { ShoppingListApi } from "../api/shopping-list-api";
 
 function ShoppingListDetailRoute() {
   const { id } = useParams();
 
-  const fallbackList = {
-    id,
-    name: "Unknown list",
-    ownerId: "",
-    ownerName: "Unknown",
-    archived: false,
-  };
+  const [loadState, setLoadState] = useState("pending"); // pending | ready | error
+  const [error, setError] = useState(null);
 
-  const list =
-    initialShoppingLists.find((l) => l.id === id) || fallbackList;
+  const [list, setList] = useState(null); // {id, name, ownerName, archived, items, members...}
+  const [items, setItems] = useState([]);
 
-  const [items, setItems] = useState(initialShoppingListItems[id] || []);
   const [filter, setFilter] = useState("all");
   const [newItemName, setNewItemName] = useState("");
 
-  const [members, setMembers] = useState(
-    initialShoppingListMembers[id] || [list.ownerName || "Owner", "You"]
-  );
+  // Members část zatím necháme lokálně (v mocku je máme, ale tvoje UI je zatím jen text array)
+  const [members, setMembers] = useState([]);
   const [newMemberName, setNewMemberName] = useState("");
+
+  const loadDetail = async () => {
+    try {
+      setLoadState("pending");
+      setError(null);
+
+      const data = await ShoppingListApi.get(id);
+
+      // normalizace: tvoje UI používá "completed", mock má "checked"
+      const normalizedItems = (data.items || []).map((i) => ({
+        id: i.id,
+        name: i.name,
+        completed: Boolean(i.completed ?? i.checked),
+      }));
+
+      setList({
+        ...data,
+        ownerName: data.ownerName ?? "You",
+        ownerId: data.ownerId ?? "me",
+      });
+      setItems(normalizedItems);
+
+      // members: mock má array objektů, tvůj UI chce stringy
+      const normalizedMembers =
+        (data.members || []).map((m) => m.name ?? String(m)) || [];
+      const ownerName = data.ownerName ?? "You";
+      const baseMembers =
+        normalizedMembers.length > 0 ? normalizedMembers : [ownerName, "You"];
+
+      // odstraníme duplicity
+      setMembers(Array.from(new Set(baseMembers)));
+
+      setLoadState("ready");
+    } catch (e) {
+      setError(e);
+      setLoadState("error");
+    }
+  };
+
+  useEffect(() => {
+    loadDetail();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   const totalItems = items.length;
   const completedItems = items.filter((item) => item.completed).length;
   const progress =
     totalItems === 0 ? 0 : Math.round((completedItems / totalItems) * 100);
 
-  const visibleItems = items.filter((item) =>
-    filter === "active" ? !item.completed : true
-  );
+  const visibleItems = useMemo(() => {
+    return items.filter((item) =>
+      filter === "active" ? !item.completed : true
+    );
+  }, [items, filter]);
 
-  function handleAddItemSubmit(event) {
+  async function handleAddItemSubmit(event) {
     event.preventDefault();
 
     const trimmed = newItemName.trim();
     if (!trimmed) return;
 
-    const newItem = {
-      id: "item-" + Date.now(),
-      name: trimmed,
-      completed: false,
-    };
-
-    setItems((prev) => [...prev, newItem]);
-    setNewItemName("");
+    try {
+      await ShoppingListApi.addItem(id, { name: trimmed });
+      setNewItemName("");
+      await loadDetail();
+    } catch (e) {
+      alert(`Nepodařilo se přidat položku: ${String(e?.message || e)}`);
+    }
   }
 
-  function toggleItemCompleted(itemId) {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === itemId ? { ...item, completed: !item.completed } : item
-      )
-    );
+  async function toggleItemCompleted(itemId) {
+    const item = items.find((i) => i.id === itemId);
+    if (!item) return;
+
+    try {
+      // posíláme "checked" (mock používá checked), ale při načtení to převádíme na completed
+      await ShoppingListApi.updateItem(id, itemId, { checked: !item.completed });
+      await loadDetail();
+    } catch (e) {
+      alert(`Nepodařilo se změnit stav položky: ${String(e?.message || e)}`);
+    }
   }
 
-  function deleteItem(itemId) {
-    setItems((prev) => prev.filter((item) => item.id !== itemId));
+  async function deleteItem(itemId) {
+    try {
+      await ShoppingListApi.removeItem(id, itemId);
+      await loadDetail();
+    } catch (e) {
+      alert(`Nepodařilo se smazat položku: ${String(e?.message || e)}`);
+    }
   }
 
   function handleAddMemberSubmit(event) {
@@ -85,10 +128,26 @@ function ShoppingListDetailRoute() {
   }
 
   function handleRemoveMember(memberName) {
-    if (memberName === list.ownerName) return;
-
+    if (memberName === (list?.ownerName ?? "You")) return;
     setMembers((prev) => prev.filter((m) => m !== memberName));
   }
+
+  if (loadState === "pending") return <div>Načítám…</div>;
+  if (loadState === "error")
+    return (
+      <div>
+        <div>Chyba: {String(error?.message || error)}</div>
+        <button onClick={loadDetail}>Zkusit znovu</button>
+      </div>
+    );
+
+  // fallback kdyby list byl null (nemělo by nastat v ready stavu)
+  const safeList = list || {
+    id,
+    name: "Unknown list",
+    ownerName: "Unknown",
+    archived: false,
+  };
 
   return (
     <div className="app-root">
@@ -101,8 +160,8 @@ function ShoppingListDetailRoute() {
       </header>
 
       <main className="app-content detail-content">
-        <h1 className="detail-title">{list.name}</h1>
-        <div className="detail-owner">👤 {list.ownerName}</div>
+        <h1 className="detail-title">{safeList.name}</h1>
+        <div className="detail-owner">👤 {safeList.ownerName}</div>
 
         <form className="add-item-form" onSubmit={handleAddItemSubmit}>
           <input
@@ -193,7 +252,7 @@ function ShoppingListDetailRoute() {
             {members.map((member) => (
               <span key={member} className="member-pill">
                 {member}
-                {member !== list.ownerName && (
+                {member !== (safeList.ownerName ?? "You") && (
                   <button
                     type="button"
                     className="member-remove-button"
